@@ -22,7 +22,7 @@ CHECKPOINT_PATH  = os.environ.get("CHECKPOINT_PATH", "./checkpoints/mrl_clip_epo
 VECTOR_DB_DIR    = os.environ.get("VECTOR_DB_DIR", "./vector_db")
 IMG_BASE_DIR     = os.environ.get("IMG_BASE_DIR", r"D:\Pre-thesis\Thesis Dataset-20260617T002927Z-3-002\Thesis Dataset\data_images")
 
-SUPPORTED_DIMENSIONS = [8, 16, 32, 64, 128, 256, 512]
+SUPPORTED_DIMENSIONS = [16, 32, 64, 128, 256, 512]
 DEFAULT_DIMENSION    = 512
 MAX_LENGTH           = 77
 TOKENIZER_NAME       = 'openai/clip-vit-base-patch32'
