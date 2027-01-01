@@ -1,6 +1,7 @@
-data/
+/data/
 
-checkpoints/
-embeddings/
-venv/ 
+/checkpoints/
+/embeddings/
+/results/
+/venv/
 __pycache__
