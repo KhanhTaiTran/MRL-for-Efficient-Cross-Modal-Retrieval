@@ -64,14 +64,18 @@ and inference polls SQL for validated live activation. Native runs without
 
 ```powershell
 .\.venv\Scripts\python.exe ai-worker/manage.py train-fashiongen
+.\.venv\Scripts\python.exe ai-worker/manage.py train-ablation --help
 .\.venv\Scripts\python.exe ai-worker/manage.py extract-fashiongen --help
 .\.venv\Scripts\python.exe ai-worker/manage.py extract-mrl-fashiongen --help
+.\.venv\Scripts\python.exe ai-worker/manage.py extract-ablation --help
 .\.venv\Scripts\python.exe ai-worker/manage.py benchmark-fashiongen --help
+.\.venv\Scripts\python.exe ai-worker/manage.py benchmark-ablation --help
 .\.venv\Scripts\python.exe ai-worker/manage.py build-fashiongen-index --help
 ```
 
 Set `FASHIONGEN_ROOT` for your dataset. Under `training/`, `fashiongen.py` is the
-current ViT-B/16 FashionGen experiment; `baseline.py`, `v2.py`, `v3.py` and
+current ViT-B/16 FashionGen experiment and `ablation.py` runs controlled Option-A
+ViT-B/16 `F`, `FF`, and `M` baselines with resume and provenance tracking; `baseline.py`, `v2.py`, `v3.py` and
 `fixed_features.py` preserve earlier ViT-B/32 experiments. `losses.py` contains
 shared objectives, not a runnable training script.
 

@@ -146,12 +146,12 @@ def upgrade(database_url=None, vector_db_dir=None, *, dry_run=False, source_vers
     root = Path(vector_db_dir or os.environ.get("VECTOR_DB_DIR", "/data/vector_db")).resolve()
     if not root.is_dir():
         raise ValueError("VECTOR_DB_DIR must be an existing managed index root")
-    with psycopg.connect(database_url, autocommit=True, row_factory=dict_row, connect_timeout=5,
+    with psycopg.connect(database_url, autocommit=True, row_factory=dict_row, connect_timeout=5, # type: ignore
                          options="-c lock_timeout=5000 -c statement_timeout=30000") as db:
         acquired = []
         try:
             for lock in LOCKS:
-                if not db.execute("SELECT pg_try_advisory_lock(%s) acquired", (lock,)).fetchone()["acquired"]:
+                if not db.execute("SELECT pg_try_advisory_lock(%s) acquired", (lock,)).fetchone()["acquired"]: # type: ignore
                     raise RuntimeError("Stop index-worker/seed before metadata upgrade; a publisher owns the lock")
                 acquired.append(lock)
             _reject_running_job(db)
@@ -164,17 +164,17 @@ def upgrade(database_url=None, vector_db_dir=None, *, dry_run=False, source_vers
                 db.execute("LOCK TABLE products,product_images,index_vector_mappings,ai_index_jobs IN SHARE MODE")
                 db.execute("LOCK TABLE ai_index_versions IN SHARE ROW EXCLUSIVE MODE")
                 _reject_running_job(db)
-                if _active(db) != previous_active or _version(db, source["id"]) != source:
+                if _active(db) != previous_active or _version(db, source["id"]) != source: # type: ignore
                     raise RuntimeError("Active or selected source version changed during metadata validation")
-                rows = mapping_rows(db, source["id"], ids)
+                rows = mapping_rows(db, source["id"], ids) # type: ignore
                 payload = build_search_documents(rows, ids)
-                if lexical is not None and source["id"] == previous_active["id"]:
+                if lexical is not None and source["id"] == previous_active["id"]: # type: ignore
                     return dict(status="unchanged", index_version=meta["index_version"],
-                                num_vectors=len(ids), num_products=len(payload["documents"]), activated=False)
+                                num_vectors=len(ids), num_products=len(payload["documents"]), activated=False) # type: ignore
                 if dry_run:
                     return dict(status="validated", source_index_version=meta["index_version"],
-                                previous_active_version=str(previous_active["id"]),
-                                num_vectors=len(ids), num_products=len(payload["documents"]), activated=False)
+                                previous_active_version=str(previous_active["id"]), # type: ignore
+                                num_vectors=len(ids), num_products=len(payload["documents"]), activated=False) # type: ignore
                 version = str(uuid4())
                 destination = managed(root, root / "versions" / version)
                 building = managed(root, root / "versions" / (version + ".hybrid-building"))
@@ -202,16 +202,16 @@ def upgrade(database_url=None, vector_db_dir=None, *, dry_run=False, source_vers
                      updated["supported_dims"], str(destination), Jsonb(updated)))
                 copied = db.execute("""INSERT INTO index_vector_mappings(index_version_id,vector_id,product_image_id)
                     SELECT %s,vector_id,product_image_id FROM index_vector_mappings WHERE index_version_id=%s""",
-                    (version, source["id"])).rowcount
+                    (version, source["id"])).rowcount # type: ignore
                 if copied != len(ids):
                     raise RuntimeError("Published SQL mapping count differs from source")
-                deactivated = db.execute("UPDATE ai_index_versions SET is_active=false WHERE id=%s AND is_active", (previous_active["id"],)).rowcount
+                deactivated = db.execute("UPDATE ai_index_versions SET is_active=false WHERE id=%s AND is_active", (previous_active["id"],)).rowcount # type: ignore
                 if deactivated != 1:
                     raise RuntimeError("Previously active SQL version changed before publication")
                 db.execute("UPDATE ai_index_versions SET is_active=true WHERE id=%s", (version,))
             return dict(status="upgraded", index_version=version, source_index_version=meta["index_version"],
-                        previous_active_version=str(previous_active["id"]),
-                        index_path=str(destination), num_vectors=len(ids), num_products=len(payload["documents"]), activated=True)
+                        previous_active_version=str(previous_active["id"]), # type: ignore
+                        index_path=str(destination), num_vectors=len(ids), num_products=len(payload["documents"]), activated=True) # type: ignore
         finally:
             for lock in reversed(acquired):
                 db.execute("SELECT pg_advisory_unlock(%s)", (lock,))

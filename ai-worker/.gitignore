@@ -2,5 +2,6 @@
 
 /checkpoints/
 /embeddings/
+/results/
 /venv/
 __pycache__

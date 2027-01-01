@@ -64,7 +64,7 @@ def build(args):
     with torch.inference_mode():
         for i in sample_rows:
             with Image.open(images/paths[i]) as image:
-                x = clip_transform()(image.convert('RGB')).unsqueeze(0)
+                x = clip_transform()(image.convert('RGB')).unsqueeze(0) # type: ignore
             tokens = tokenizer(captions[i],padding='max_length',truncation=True,max_length=77,return_tensors='pt')
             image_cos = F.cosine_similarity(model.extract_image_features(x),img[i:i+1]).item()
             text_cos = F.cosine_similarity(model.extract_text_features(tokens['input_ids'],tokens['attention_mask']),txt[i:i+1]).item()

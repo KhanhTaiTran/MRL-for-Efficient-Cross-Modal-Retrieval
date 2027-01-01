@@ -89,7 +89,7 @@ def upgrade(source, csv_path, output):
                 raise RuntimeError("Refusing cleanup outside the metadata-upgrade staging directory")
             shutil.rmtree(staging)
     return dict(output=str(output), index_version=updated["index_version"],
-                source_index_version=meta["index_version"], num_products=len(payload["documents"]),
+                source_index_version=meta["index_version"], num_products=len(payload["documents"]), # type: ignore
                 num_vectors=len(ids), activated=False)
 
 

@@ -20,7 +20,7 @@ def main():
     vector_db=Path(os.environ.get('VECTOR_DB_DIR',str(worker/'vector_db')))
     if not vector_db.is_absolute(): vector_db=worker/vector_db
     meta=json.loads((vector_db/'index_meta.json').read_text(encoding='utf-8'))
-    images=Path(os.environ.get('IMG_BASE_DIR',meta['image_root']))
+    images=Path(os.environ.get('IMG_BASE_DIR',meta['image_root'])) # type: ignore
     if not images.is_dir(): raise FileNotFoundError(images)
     for port in (8001,8080):
         with socket.socket() as probe:
@@ -29,7 +29,7 @@ def main():
     logs=root/'tmp'; logs.mkdir(exist_ok=True)
     binary=logs/('phase-local-gateway.exe' if os.name=='nt' else 'phase-local-gateway')
     subprocess.run(['go','build','-o',str(binary),'./cmd/server'],cwd=root/'core-api',check=True)
-    checkpoint=Path(os.environ.get('CHECKPOINT_PATH',meta['checkpoint_path']))
+    checkpoint=Path(os.environ.get('CHECKPOINT_PATH',meta['checkpoint_path'])) # type: ignore
     if not checkpoint.is_absolute(): checkpoint=worker/checkpoint
     env={**os.environ,'IMG_BASE_DIR':str(images),'VECTOR_DB_DIR':str(vector_db),
          'CHECKPOINT_PATH':str(checkpoint),

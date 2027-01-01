@@ -73,7 +73,10 @@ def extract_split(h5_path, out_dir, indices=None, split_name="split"):
     t0 = time.time()
 
     with h5py.File(h5_path, "r") as f:
-        total_rows = f["input_image"].shape[0]
+        image_dataset = f["input_image"]
+        if not isinstance(image_dataset, h5py.Dataset):
+            raise TypeError("H5 'input_image' entry must be a dataset")
+        total_rows = image_dataset.shape[0]
         if indices is None:
             indices = list(range(total_rows))
 
@@ -97,16 +100,16 @@ def extract_split(h5_path, out_dir, indices=None, split_name="split"):
                         end="\r"
                     )
 
-                # ── Read image ─────────────────────────────────────────────
-                img_np = f["input_image"][row_idx]          # uint8 (256,256,3)
-                img    = Image.fromarray(img_np, mode="RGB")
+                # read image
+                img_np = f["input_image"][row_idx]          # type: ignore # uint8 (256,256,3)
+                img    = Image.fromarray(img_np, mode="RGB") # type: ignore
 
-                # ── Read metadata ──────────────────────────────────────────
-                product_id  = decode(f["input_productID"][row_idx])
-                name        = decode(f["input_name"][row_idx])
-                description = decode(f["input_description"][row_idx])
-                category    = decode(f["input_category"][row_idx])
-                subcategory = decode(f["input_subcategory"][row_idx])
+                # read nested metadata
+                product_id  = decode(f["input_productID"][row_idx]) # type: ignore
+                name        = decode(f["input_name"][row_idx])      # type: ignore
+                description = decode(f["input_description"][row_idx])# type: ignore
+                category    = decode(f["input_category"][row_idx])  # type: ignore
+                subcategory = decode(f["input_subcategory"][row_idx])# type: ignore
                 text        = build_text(name, description)
 
                 if not text:
@@ -151,14 +154,14 @@ def main():
     train_dir = os.path.join(args.out_root, "train")
     val_dir   = os.path.join(args.out_root, "val")
 
-    # ── Validation split — extract ALL (32,528 images = official benchmark) ──
+    # extract validation split (full)
     if not args.skip_val:
         extract_split(val_h5, val_dir, indices=None, split_name="validation")
 
-    # ── Train split — random subset ──────────────────────────────────────────
+    # train split (subset)
     if not args.skip_train:
         with h5py.File(train_h5, "r") as f:
-            total_train = f["input_image"].shape[0]
+            total_train = f["input_image"].shape[0] # type: ignore
         n = min(args.train_n, total_train)
         train_indices = sorted(random.sample(range(total_train), n))
         print(f"\n  Sampled {n:,} / {total_train:,} train indices (seed={args.seed})")

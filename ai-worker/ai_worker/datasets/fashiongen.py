@@ -112,7 +112,9 @@ def create_fashiongen_dataloaders(
     batch_size      : int = cfg.BATCH_SIZE,
     num_workers     : int = cfg.NUM_WORKERS,
     val_batch       : int = 128,
-    val_subset_size : int = 0,    # 0 = use full val set; >0 = random subset for fast early stopping
+    val_subset_size : int = 0,    # 0 = use full val set; >0 = deterministic subset for fast early stopping
+    val_subset_seed : int = cfg.DEFAULT_SEED,
+    train_seed      : Optional[int] = None,
 ) -> Tuple[DataLoader, DataLoader]:
     tokenizer = AutoTokenizer.from_pretrained(cfg.CLIP_MODEL_NAME)
     transform = clip_transform()
@@ -134,9 +136,14 @@ def create_fashiongen_dataloaders(
     # Optionally limit val set to a fast subset for early stopping
     if val_subset_size > 0 and val_subset_size < len(val_ds):
         import random
-        indices = random.sample(range(len(val_ds)), val_subset_size)
+        indices = random.Random(val_subset_seed).sample(range(len(val_ds)), val_subset_size)
         val_ds = torch.utils.data.Subset(val_ds, indices)
-        print(f"    [Val] Using fast subset: {val_subset_size:,} / {len(val_ds.dataset):,} samples")  # type: ignore
+        print(f"    [Val] Using fast subset: {val_subset_size:,} / {len(val_ds.dataset):,} samples (seed={val_subset_seed})")  # type: ignore
+
+    train_generator = None
+    if train_seed is not None:
+        train_generator = torch.Generator()
+        train_generator.manual_seed(train_seed)
 
     train_loader = DataLoader(
         train_ds,
@@ -146,6 +153,7 @@ def create_fashiongen_dataloaders(
         drop_last   =True,
         pin_memory  =True,
         collate_fn  =_collate_fn,
+        generator   =train_generator,
     )
     val_loader = DataLoader(
         val_ds,

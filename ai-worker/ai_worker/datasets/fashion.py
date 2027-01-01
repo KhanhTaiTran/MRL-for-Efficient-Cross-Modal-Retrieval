@@ -6,6 +6,8 @@ from torchvision import transforms
 from PIL import Image
 from sklearn.model_selection import train_test_split
 
+# this is the old version of the dataset (not fashionGen)
+
 class FashionCrossModalDataset(Dataset):
     def __init__(self, df, img_dir, transform=None, tokenizer=None, max_length=77):
         self.df = df.reset_index(drop=True)

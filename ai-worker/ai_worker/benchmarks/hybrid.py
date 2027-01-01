@@ -1,15 +1,3 @@
-"""Compare short-query retrieval with shared encodings and honest judgments.
-
-Without --qrels, relevance scores are explicitly metadata proxies. They are
-useful diagnostics, but can never satisfy the optional release gate. Export the
-pooled candidates, judge them independently (0..3), and supply a qrels JSON file:
-
-{"source": "independent_review", "independently_judged": true,
- "judgment_modality": "catalog_text",
- "judgments": {"query_id": {"catalog_product_id": 0}}}
-
-Only --gate turns the acceptance checks into a failing process exit status.
-"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +17,7 @@ import numpy as np
 from ai_worker.retrieval.hybrid import normalize_text, tokenize_text
 
 
-METHODS = ("legacy_dense", "product_dense", "bm25", "hybrid")
+METHODS = ("product_dense", "bm25", "hybrid")
 SHORT_GROUPS = ("brand", "brand_attribute", "category", "color_category", "material_category", "synonym")
 DEFAULT_QUERIES = Path(__file__).with_name("fixtures") / "hybrid_queries.json"
 INDEPENDENT_SOURCES = frozenset(("human", "independent_human", "independent_review"))
@@ -167,7 +155,7 @@ def _mean_metrics(records, method):
     keys = ("ndcg_at_10", "precision_at_10", "unique_products_at_10")
     result = {key: float(np.mean([row["metrics"][method][key] for row in records])) for key in keys}
     accuracies = [row["metrics"][method]["brand_accuracy_at_10"] for row in records if row["metrics"][method].get("brand_accuracy_at_10") is not None]
-    result["brand_accuracy_at_10"] = float(np.mean(accuracies)) if accuracies else None
+    result["brand_accuracy_at_10"] = float(np.mean(accuracies)) if accuracies else None # type: ignore
     result["queries"] = len(records)
     return result
 
@@ -177,6 +165,7 @@ def evaluate_gate(report: Mapping[str, Any], qrels: Mapping[str, Any] | None, po
     independent = bool(qrels and qrels.get("independently_judged") is True and _judgment_source(qrels) in INDEPENDENT_SOURCES)
     if not independent:
         reasons.append("Independent relevance qrels are required; metadata proxies cannot pass the gate")
+    assert qrels is not None
     if independent and (not report.get("index_version") or qrels.get("index_version") != report["index_version"]):
         reasons.append("Independent qrels must identify the evaluated index version")
     for field in ("queries_sha256", "search_documents_sha256"):
@@ -265,19 +254,19 @@ def run_benchmark(snapshot, queries, *, qrels=None, repeats=3, warmup=1, encoder
             }
         judged = qrels is None or query["id"] in qrels["judgments"]
         grades = qrels["judgments"].get(query["id"], {}) if qrels is not None else proxy_grades(query, documents)
-        metrics = {method: ranking_metrics(rankings[method], grades) for method in METHODS} if judged else None
+        metrics = {method: ranking_metrics(rankings[method], grades) for method in METHODS} if judged else None # type: ignore
         brand = normalize_text(query.get("proxy", {}).get("brand_prefix", ""))
         for method in METHODS:
-            hits = rankings[method][:10]
+            hits = rankings[method][:10] # type: ignore
             if metrics is not None:
-                metrics[method]["brand_accuracy_at_10"] = (
+                metrics[method]["brand_accuracy_at_10"] = ( # type: ignore
                 sum(normalize_text(by_product[pid].get("brand", "")) == brand or normalize_text(by_product[pid].get("brand", "")).startswith(brand + " ") for pid in hits) / 10
                 ) if brand else None
         records.append({"id": query["id"], "query": query["query"], "group": query["group"], "split": query["split"],
                         "judgment_source": "metadata_proxy" if qrels is None else _judgment_source(qrels) if judged else "unjudged",
-                        "metrics": metrics, "top_10": {method: ranking[:10] for method, ranking in rankings.items()}})
+                        "metrics": metrics, "top_10": {method: ranking[:10] for method, ranking in rankings.items()}}) # type: ignore
         pooled = {}
-        for method, ranking in rankings.items():
+        for method, ranking in rankings.items(): # type: ignore
             for rank, pid in enumerate(ranking[:20], 1):
                 pooled.setdefault(pid, {})[method] = rank
         for pid, methods in sorted(pooled.items()):

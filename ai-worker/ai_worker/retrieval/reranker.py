@@ -1,16 +1,3 @@
-"""
-Two-Stage Reranker for MRL Cross-Modal Retrieval.
-
-Strategy:
-    Stage 1: 64-dim FAISS retrieval -> top-K candidates  (fast, ~3ms)
-    Stage 2a: 512-dim cosine rerank                       (precise, ~1ms extra)
-    Stage 2b: Cross-encoder rerank                        (best quality, ~20-50ms extra)
-
-Usage:
-    reranker = TwoStageReranker(mode='cosine')  # or 'cross_encoder'
-    results = reranker.rerank(query_vec_512, db_vecs_512, candidate_indices, top_k=10)
-"""
-
 import torch
 import torch.nn.functional as F
 import numpy as np

@@ -1,3 +1,5 @@
+#this code is used to update the metadata
+
 import os
 import shutil
 import h5py
@@ -71,8 +73,8 @@ def update_split(csv_path: str, h5_path: str, split_name: str):
             if i % 5000 == 0 and i > 0:
                 print(f"    Processed {i:,} / {total:,} rows...", flush=True)
 
-            raw_brand = brand_ds[idx]
-            raw_desc = desc_ds[idx]
+            raw_brand = brand_ds[idx]   # type: ignore
+            raw_desc = desc_ds[idx]     # type: ignore
 
             brand_str = decode(raw_brand)
             desc_str = decode(raw_desc)

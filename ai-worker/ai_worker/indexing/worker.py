@@ -142,7 +142,7 @@ def rebuild(db, job):
         caption = f"{row['brand']}. {row['name']}. {row['description']}"
         tokens = tokenizer(caption, padding='max_length', truncation=True, max_length=77, return_tensors='pt')
         with torch.inference_mode():
-            image_vectors.append(model.extract_image_features(transform(image).unsqueeze(0)).numpy())
+            image_vectors.append(model.extract_image_features(transform(image).unsqueeze(0)).numpy()) # type: ignore
             text_vectors.append(model.extract_text_features(tokens['input_ids'], tokens['attention_mask']).numpy())
         paths.append(filename); captions.append(caption); ids.append(str(row['product_id']))
     for filename, vectors in [('image_embeddings.index', image_vectors), ('text_embeddings.index', text_vectors)]:
@@ -182,8 +182,8 @@ def main():
     torch.set_num_threads(1)
     while True:
         try:
-            with psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, row_factory=dict_row, connect_timeout=5) as db:
-                if not db.execute('SELECT pg_try_advisory_lock(%s) acquired', (LOCK_ID,)).fetchone()['acquired']:
+            with psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, row_factory=dict_row, connect_timeout=5) as db: # type: ignore
+                if not db.execute('SELECT pg_try_advisory_lock(%s) acquired', (LOCK_ID,)).fetchone()['acquired']: # type: ignore
                     time.sleep(3)
                     continue
                 # Owning the singleton lock proves the previous consumer is gone.
@@ -196,10 +196,10 @@ def main():
                         continue
                     try:
                         version = rebuild(db, job)
-                        logging.info('Completed job %s: %s', job['id'], version)
+                        logging.info('Completed job %s: %s', job['id'], version) # type: ignore
                     except Exception as exc:
-                        logging.exception('Index job %s failed; prior version retained', job['id'])
-                        db.execute("UPDATE ai_index_jobs SET status='failed',error_msg=%s,finished_at=now() WHERE id=%s AND status='running'", (str(exc)[:1000], job['id']))
+                        logging.exception('Index job %s failed; prior version retained', job['id']) # type: ignore
+                        db.execute("UPDATE ai_index_jobs SET status='failed',error_msg=%s,finished_at=now() WHERE id=%s AND status='running'", (str(exc)[:1000], job['id'])) # type: ignore
                         db.execute("UPDATE products SET search_status='failed' WHERE search_status='indexing'")
         except Exception:
             logging.exception('Index consumer connection failed; reconnecting')

@@ -64,19 +64,18 @@ state: Dict[str, Any] = {
     "search_documents": None,
 }
 
-
 def _sha256_file(filepath: str) -> str:
-    h = hashlib.sha256()
+    h = hashlib.sha256() # hash object
     with open(filepath, "rb") as f:
         while chunk := f.read(65536):
             h.update(chunk)
-    return h.hexdigest()
+    return h.hexdigest() # return the hexadecimal digest of the hash
 
 
 def _extract_raw_vectors(index: faiss.Index) -> np.ndarray:
     n, dim = index.ntotal, index.d
     try:
-        return faiss.rev_swig_ptr(index.get_xb(), n * dim).reshape(n, dim)
+        return faiss.rev_swig_ptr(index.get_xb(), n * dim).reshape(n, dim)  # type: ignore
     except Exception:
         return np.vstack([index.reconstruct(i) for i in range(n)])
 
@@ -193,10 +192,10 @@ def setup_inference_engine():
     if os.path.exists(CHECKPOINT_PATH):
         ckpt_raw = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=True)
         sd = ckpt_raw.get("model_state_dict", ckpt_raw) if isinstance(ckpt_raw, dict) else ckpt_raw
-        model_name = checkpoint_model_name(sd, model_name)
+        model_name = checkpoint_model_name(sd, model_name) # type: ignore 
 
     print(f"    -> Using backbone model: {model_name}")
-    model = MRL_CrossModal_Model(model_name=model_name).to(device)
+    model = MRL_CrossModal_Model(model_name=model_name).to(device) # type: ignore
     if ckpt_raw is not None:
         sd = ckpt_raw.get("model_state_dict", ckpt_raw) if isinstance(ckpt_raw, dict) else ckpt_raw
         model.load_state_dict(sd)
@@ -219,7 +218,7 @@ def setup_inference_engine():
     print(f"    -> Loaded base FAISS index ({actual_ntotal} vectors).")
 
     # Validate Consistency
-    validate_model_index_consistency(meta, CHECKPOINT_PATH, actual_ntotal, model_name)
+    validate_model_index_consistency(meta, CHECKPOINT_PATH, actual_ntotal, model_name) # type: ignore
 
     # Slice Index for MRL dimensions
     full_vectors = _extract_raw_vectors(base_img_index)
@@ -285,12 +284,11 @@ def catalog_index_path():
         row = db.execute("SELECT index_path FROM ai_index_versions WHERE is_active").fetchone()
     if not row:
         return None
-    root = Path(INDEX_ROOT).resolve()
+    root = Path(INDEX_ROOT).resolve() # type: ignore
     path = Path(row[0]).resolve()
     if not path.is_relative_to(root):
         raise RuntimeError("Catalog index path is outside the managed index root")
     return str(path)
-
 
 def load_catalog_snapshot(folder):
     """Validate a complete immutable candidate without changing the live engine."""
@@ -301,7 +299,7 @@ def load_catalog_snapshot(folder):
     if meta.get("checkpoint_sha256") != state["meta"].get("checkpoint_sha256"):
         raise RuntimeError("Live reload cannot switch model checkpoints; restart with the selected checkpoint")
     for filename, field in [("image_embeddings.index", "image_index_sha256"), ("text_embeddings.index", "text_index_sha256"), ("image_paths.json", "image_paths_sha256"), ("captions.json", "captions_sha256"), ("product_ids.json", "product_ids_sha256")]:
-        if not meta.get(field) or _sha256_file(root / filename) != meta[field]:
+        if not meta.get(field) or _sha256_file(root / filename) != meta[field]: # type: ignore
             raise RuntimeError(f"Invalid candidate artifact: {filename}")
     index = faiss.read_index(str(root / "image_embeddings.index"))
     if index.d != 512 or not index.ntotal:
@@ -328,7 +326,6 @@ def load_catalog_snapshot(folder):
     candidate.update(search_documents=payload, product_retriever=_product_retriever(candidate, payload))
     return candidate
 
-
 async def watch_catalog_index():
     global state
     while True:
@@ -343,7 +340,6 @@ async def watch_catalog_index():
         except Exception:
             logging.exception("Catalog reload rejected; retaining the previous engine")
         await asyncio.sleep(3)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -360,10 +356,7 @@ async def lifespan(app: FastAPI):
                 await watcher
         print("[*] Shutting down Inference Engine...")
 
-
 app = FastAPI(title="AuraFind AI Inference Engine", version="2.0", lifespan=lifespan)
-
-# Synchronous Inference Workers (executed in thread pool)
 
 def execute_candidate_search(text_query: str, target_dim: int, search_mode: str,
                              retrieval_mode: str = "hybrid", eligible_product_ids=None):
@@ -415,7 +408,6 @@ def execute_candidate_search(text_query: str, target_dim: int, search_mode: str,
             "worker_total_ms": round((time.perf_counter() - t_start) * 1000, 2),
         },
     }
-
 
 def execute_text_search(text_query: str, target_dim: int, search_mode: str) -> Dict[str, Any]:
     snapshot = state
@@ -517,7 +509,6 @@ def execute_text_search(text_query: str, target_dim: int, search_mode: str) -> D
         }
     }
 
-
 def execute_image_search(image_bytes: bytes, target_dim: int, search_mode: str) -> Dict[str, Any]:
     snapshot = state
     t_start = time.perf_counter()
@@ -607,19 +598,14 @@ def execute_image_search(image_bytes: bytes, target_dim: int, search_mode: str) 
         }
     }
 
-
-# -------------------------------------------------------------------------
 # API Endpoints
-# -------------------------------------------------------------------------
 
 def inference_ready():
     return state["model"] is not None and bool(state["image_indexes"])
 
-
 @app.get("/health/live")
 async def liveness():
     return {"status": "ok"}
-
 
 @app.get("/health/ready")
 @app.get("/infer/health")
@@ -653,7 +639,6 @@ async def get_config():
         "num_products": state["meta"].get("num_products"),
         "catalog_source": state["meta"].get("catalog_source"),
         "model_kind": state["meta"].get("model_kind"),
-        "clip_model_name": state.get("model_name"),
         "checkpoint_name": Path(state["meta"].get("checkpoint_path", "")).name,
         "checkpoint_sha256": state["meta"].get("checkpoint_sha256"),
         "commerce_data_note": state["meta"].get("commerce_data_note"),
@@ -686,7 +671,7 @@ async def search_by_text(
         raise HTTPException(status_code=400, detail="Invalid retrieval_mode")
 
     loop = asyncio.get_running_loop()
-    async with semaphore:
+    async with semaphore: # type: ignore
         try:
             if retrieval == "hybrid":
                 result = await loop.run_in_executor(None, execute_candidate_search, query, mrl_dimension, mode, retrieval)
@@ -722,7 +707,7 @@ async def search_candidates(request: CandidateSearchRequest):
     if request.retrieval_mode not in ("dense", "hybrid"):
         raise HTTPException(status_code=400, detail="Invalid retrieval_mode")
     loop = asyncio.get_running_loop()
-    async with semaphore:
+    async with semaphore: # type: ignore
         result = await loop.run_in_executor(
             None, execute_candidate_search, request.query, request.mrl_dimension,
             request.search_mode, request.retrieval_mode, request.eligible_product_ids,
@@ -753,7 +738,7 @@ async def search_by_image(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded image file is empty.")
 
     loop = asyncio.get_running_loop()
-    async with semaphore:
+    async with semaphore: # type: ignore
         try:
             result = await loop.run_in_executor(None, execute_image_search, image_bytes, mrl_dimension, mode)
             return JSONResponse(content=result)

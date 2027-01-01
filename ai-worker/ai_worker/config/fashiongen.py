@@ -51,3 +51,16 @@ EMBEDDING_DIR = "embeddings"
 VAL_IMG_FEATS = os.path.join(EMBEDDING_DIR, "fgen_val_image_features.pt")
 VAL_TXT_FEATS = os.path.join(EMBEDDING_DIR, "fgen_val_text_features.pt")
 VAL_PRODUCT_IDS = os.path.join(EMBEDDING_DIR, "fgen_val_product_ids.json")
+
+# ablation defaults (controlled Option A ViT-B/16 comparisons)
+VAL_SUBSET_SIZE = 2000
+DEFAULT_SEED = 42
+ABLATION_CKPT_DIR = os.environ.get(
+    "FASHIONGEN_ABLATION_CKPT_DIR", os.path.join(CHECKPOINT_DIR, "ablations")
+)
+ABLATION_EMB_DIR = os.environ.get(
+    "FASHIONGEN_ABLATION_EMB_DIR", os.path.join(EMBEDDING_DIR, "ablations")
+)
+ABLATION_OUT_DIR = os.environ.get(
+    "FASHIONGEN_ABLATION_OUT_DIR", os.path.join("results", "ablation")
+)
